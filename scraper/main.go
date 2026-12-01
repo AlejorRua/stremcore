@@ -5280,6 +5280,10 @@ func main() {
 		os.Exit(runFlixlatamRefresh(os.Args[2:]))
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "cinehax-link" {
+		os.Exit(runCinehaxLink(os.Args[2:]))
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "monitor-flixlatam" {
 		initPostgres()
 		if pgPool == nil {
