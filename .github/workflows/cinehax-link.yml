@@ -1,0 +1,61 @@
+name: Vincular titulo con CineHax+ (respaldo en vivo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Id del catalogo (pelicula o serie) a vincular, tal como aparece en la app/panel"
+        required: true
+      slug:
+        description: "Slug manual en cinehaxplus.com (dejar vacio para que lo busque solo por titulo)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cinehax-link
+  cancel-in-progress: false
+
+jobs:
+  cinehax-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: scraper/go.mod
+          cache-dependency-path: scraper/go.sum
+
+      - name: Compilar
+        working-directory: scraper
+        run: go build -trimpath -o "$RUNNER_TEMP/cinehax-link" .
+
+      - name: Buscar y vincular el titulo
+        run: |
+          args=(cinehax-link --root "$GITHUB_WORKSPACE" --id "${{ inputs.id }}")
+          if [ -n "${{ inputs.slug }}" ]; then
+            args+=(--slug "${{ inputs.slug }}")
+          fi
+          "$RUNNER_TEMP/cinehax-link" "${args[@]}"
+
+      - name: Configurar autor de los commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Publicar cambios
+        run: |
+          git add -A -- movies series
+          if git diff --cached --quiet; then
+            echo "No hay cambios para publicar"
+            exit 0
+          fi
+          git commit -m "cinehax-link: id ${{ inputs.id }}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
