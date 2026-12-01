@@ -29,6 +29,7 @@ type repoCatalogEntry struct {
 	Slug        string   `json:"slug"`
 	AddedAt     string   `json:"added_at,omitempty"`
 	Phd2TmdbId int      `json:"phd2_tmdb_id,omitempty"`
+	CinehaxSlug string `json:"cinehax_slug,omitempty"`
 }
 
 type repoMovieDetail struct {
