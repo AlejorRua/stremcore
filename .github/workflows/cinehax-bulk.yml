@@ -1,0 +1,68 @@
+name: Vincular catalogo con CineHax+ (masivo)
+
+on:
+  schedule:
+    # Una vez al dia, a las 04:17 UTC (01:17 Argentina) - hora de bajo trafico, lejos del cron
+    # diario de FlixLatam (03:17 UTC) para no competir por el runner ni por el push a main.
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Maximo de intentos NUEVOS (busquedas que terminan en hallazgo o miss) en esta corrida"
+        required: false
+        default: "250"
+      dry_run:
+        description: "No escribir nada (ni catalogo ni estado), solo mostrar que haria"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cinehax-link
+  cancel-in-progress: false
+
+jobs:
+  cinehax-bulk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: scraper/go.mod
+          cache-dependency-path: scraper/go.sum
+
+      - name: Compilar
+        working-directory: scraper
+        run: go build -trimpath -o "$RUNNER_TEMP/cinehax-bulk" .
+
+      - name: Recorrer el catalogo y vincular lo que se pueda
+        run: |
+          args=(cinehax-bulk --root "$GITHUB_WORKSPACE" --limit "${{ inputs.limit || '250' }}")
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          "$RUNNER_TEMP/cinehax-bulk" "${args[@]}"
+
+      - name: Configurar autor de los commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Publicar cambios
+        run: |
+          git add -A -- movies series state
+          if git diff --cached --quiet; then
+            echo "No hay cambios para publicar"
+            exit 0
+          fi
+          git commit -m "cinehax-bulk: vincular titulos nuevos con CineHax+"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
