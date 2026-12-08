@@ -89,16 +89,20 @@ func runCinehaxLink(args []string) int {
 	}
 
 	watchPath := "/pelicula/" + slug
+	checkPath := watchPath
 	if isSeries {
 		watchPath = "/serie/" + slug
+		// La ficha de una serie nunca tiene data-embed (eso vive en cada episodio): se
+		// comprueba el primer episodio de la primera temporada como representante del resto.
+		checkPath = watchPath + "/temporada/1/episodio/1"
 	}
-	hasEmbed, err := cinehaxHasEmbed(watchPath)
+	hasEmbed, err := cinehaxHasEmbed(checkPath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error comprobando la ficha en cinehaxplus.com:", err)
 		return 1
 	}
 	if !hasEmbed {
-		fmt.Fprintln(os.Stderr, "cinehaxplus.com"+watchPath+" no tiene reproductor (titulo sin copia alli)")
+		fmt.Fprintln(os.Stderr, "cinehaxplus.com"+checkPath+" no tiene reproductor (titulo sin copia alli)")
 		return 1
 	}
 

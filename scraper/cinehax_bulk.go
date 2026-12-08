@@ -191,14 +191,19 @@ func runCinehaxBulk(args []string) int {
 		}
 
 		watchPath := "/pelicula/" + slug
+		checkPath := watchPath
 		if item.isSeries {
 			watchPath = "/serie/" + slug
+			// La ficha de una serie no siempre muestra data-embed (depende del titulo): se
+			// comprueba el primer episodio de la primera temporada, que si existe el titulo
+			// siempre lo tiene.
+			checkPath = watchPath + "/temporada/1/episodio/1"
 		}
 		sleepIfNeeded()
-		hasEmbed, herr := cinehaxHasEmbed(watchPath)
+		hasEmbed, herr := cinehaxHasEmbed(checkPath)
 		if herr != nil {
 			errorsCount++
-			log.Printf("[cinehax-bulk] error comprobando ficha cinehaxplus.com%s: %v", watchPath, herr)
+			log.Printf("[cinehax-bulk] error comprobando ficha cinehaxplus.com%s: %v", checkPath, herr)
 			continue
 		}
 
